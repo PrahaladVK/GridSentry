@@ -142,6 +142,12 @@ jobs:
           # linuxdeploy fails trying to strip the engine's prebuilt libraries (PyTorch and others).
           NO_STRIP: "true"
         run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            # The engine's wheels keep their own libraries in folders such as numpy.libs.
+            # linuxdeploy checks every library's dependencies, so it needs to find those.
+            libdirs=$(find "$PWD/build/server/gridsentry-server" -name "*.so*" -type f -printf "%h\n" | sort -u | paste -sd:)
+            export LD_LIBRARY_PATH="$libdirs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          fi
           npm ci
           npx tauri build --verbose --bundles ${{ matrix.bundles }} --config "{\"version\":\"${TAG#v}\"}"
 
