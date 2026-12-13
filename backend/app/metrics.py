@@ -27,3 +27,8 @@ def regression_metrics(y_true: np.ndarray, y_pred: np.ndarray, n_features: int) 
         adj_r2 = None
 
     return {"rmse": rmse, "mse": mse, "mae": mae, "mape": mape, "r2": r2, "adj_r2": adj_r2}
+
+
+def metric_values(metrics: dict) -> dict:
+    """Just the regression metrics from a dict, for storing or returning."""
+    return {k: metrics.get(k) for k in METRIC_KEYS}

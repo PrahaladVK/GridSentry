@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -7,7 +5,8 @@ from app.config import BUILDING_ID, FLOORS
 from app.db import Forecast, Reading, get_session
 from app.main import app
 from app.models import ensemble
-from app.services import forecast_service
+from app.services import anomalies, forecasts, live_feed, model_store, training
+from app.services.readings import readings_df
 
 
 @pytest.fixture(scope="module")
@@ -17,9 +16,8 @@ def client(seeded):
 
 @pytest.fixture(scope="module")
 def trained(seeded):
-    df = forecast_service.readings_df(1)
-    forecast_service._MODEL_CACHE[(1, "24h")] = ensemble.train_ensemble(df, 24)
-    forecast_service._FORECAST_CACHE.clear()
+    model_store.remember(1, "24h", ensemble.train_ensemble(readings_df(1), 24))
+    forecasts.clear_cache()
     return True
 
 
@@ -72,12 +70,12 @@ def test_model_runs_endpoint_returns_a_list(client):
 
 
 def test_anomaly_scan_then_list_filter_and_update(client):
-    created = forecast_service.run_anomaly_scan(BUILDING_ID)
+    created = anomalies.run_anomaly_scan(BUILDING_ID)
     assert created >= 0
-    anomalies = client.get("/anomalies", params={"status": "open", "limit": 500}).json()
-    if not anomalies:
+    listed = client.get("/anomalies", params={"status": "open", "limit": 500}).json()
+    if not listed:
         pytest.skip("detector found nothing in the synthetic data")
-    target = anomalies[0]
+    target = listed[0]
     assert client.patch(f"/anomalies/{target['id']}", json={"status": "acknowledged"}).status_code == 200
     reread = client.get("/anomalies", params={"floor": target["floor"], "status": "acknowledged", "limit": 500}).json()
     assert target["id"] in {a["id"] for a in reread}
@@ -100,8 +98,8 @@ def test_recommendations_endpoint_returns_a_list(client, trained):
 
 def test_retrain_kicks_off_background_work(client, monkeypatch):
     calls = []
-    monkeypatch.setattr(forecast_service, "train_all_models", lambda b: calls.append(("train", b)))
-    monkeypatch.setattr(forecast_service, "run_anomaly_scan", lambda b: calls.append(("scan", b)))
+    monkeypatch.setattr(training, "train_all_models", lambda b: calls.append(("train", b)))
+    monkeypatch.setattr(anomalies, "run_anomaly_scan", lambda b: calls.append(("scan", b)))
     body = client.post("/retrain").json()
     assert body == {"status": "retraining_started"}
     assert ("train", BUILDING_ID) in calls
@@ -114,7 +112,7 @@ def test_live_ingestion_adds_one_reading_per_floor(seeded):
         before = session.query(Reading).count()
     finally:
         session.close()
-    assert forecast_service.ingest_next_tick(BUILDING_ID) == len(FLOORS)
+    assert live_feed.ingest_next_tick(BUILDING_ID) == len(FLOORS)
     session = get_session()
     try:
         assert session.query(Reading).count() == before + len(FLOORS)
@@ -123,7 +121,7 @@ def test_live_ingestion_adds_one_reading_per_floor(seeded):
 
 
 def test_backfill_fills_in_actuals_once_the_target_hour_exists(seeded):
-    df = forecast_service.readings_df(3)
+    df = readings_df(3)
     target = df["ts"].iloc[-10].to_pydatetime()
     session = get_session()
     try:
@@ -136,7 +134,7 @@ def test_backfill_fills_in_actuals_once_the_target_hour_exists(seeded):
     finally:
         session.close()
 
-    assert forecast_service.backfill_actuals(3) >= 1
+    assert forecasts.backfill_actuals(3) >= 1
 
     session = get_session()
     try:

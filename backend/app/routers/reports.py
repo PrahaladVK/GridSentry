@@ -10,7 +10,7 @@ def weekly_report(format: str = Query("json", pattern="^(json|csv|pdf)$")):
     report = reports.build_weekly_report()
     if report is None:
         raise HTTPException(404, "No readings yet, nothing to report on")
-    stem = f"gridsentry_weekly_{report['period_end'][:10].replace('-', '')}"
+    stem = reports.report_stem(report)
     if format == "csv":
         return Response(
             reports.to_csv(report),

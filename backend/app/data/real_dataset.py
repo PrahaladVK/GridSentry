@@ -3,10 +3,11 @@ from __future__ import annotations
 import urllib.request
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-DATASET_URL = "https://raw.githubusercontent.com/LuisM78/Appliances-energy-prediction-data/master/energydata_complete.csv"
+DATASET_URL = (
+    "https://raw.githubusercontent.com/LuisM78/Appliances-energy-prediction-data/master/energydata_complete.csv"
+)
 RAW_PATH = Path(__file__).resolve().parent / "raw" / "energydata_complete.csv"
 
 ZONES = {
@@ -44,12 +45,10 @@ def _zone_activity(hourly: pd.DataFrame) -> pd.DataFrame:
     scores = pd.DataFrame(index=hourly.index)
     for floor, zone in ZONES.items():
         temp_dev = sum(
-            (hourly[t] - hourly[t].rolling(ROLLING_WINDOW_HOURS, min_periods=4).mean()).abs()
-            for t in zone["temp"]
+            (hourly[t] - hourly[t].rolling(ROLLING_WINDOW_HOURS, min_periods=4).mean()).abs() for t in zone["temp"]
         ) / len(zone["temp"])
         rh_dev = sum(
-            (hourly[r] - hourly[r].rolling(ROLLING_WINDOW_HOURS, min_periods=4).mean()).abs()
-            for r in zone["rh"]
+            (hourly[r] - hourly[r].rolling(ROLLING_WINDOW_HOURS, min_periods=4).mean()).abs() for r in zone["rh"]
         ) / len(zone["rh"])
         scores[floor] = (temp_dev.fillna(0) + 0.3 * rh_dev.fillna(0)) + 1e-3
     return scores

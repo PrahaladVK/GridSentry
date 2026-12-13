@@ -3,6 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+# The newest 15% of each series is held back to score models; the rest trains them.
+TRAIN_SHARE = 0.85
+
 LAGS = (1, 24, 168)
 ROLL_WINDOWS = (24, 168)
 
@@ -19,6 +22,19 @@ FEATURE_COLUMNS = [
     *[f"roll_mean_{w}" for w in ROLL_WINDOWS],
     *[f"roll_std_{w}" for w in ROLL_WINDOWS],
 ]
+
+
+def train_val_cut(n_rows: int) -> int:
+    """Index where validation starts. Always leaves at least one training row."""
+    return max(1, int(n_rows * TRAIN_SHARE))
+
+
+def scale_stats(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per-column mean and standard deviation; constant columns get a deviation of 1."""
+    mean = values.mean(axis=0)
+    std = values.std(axis=0)
+    std[std == 0] = 1.0
+    return mean, std
 
 
 def build_features(df: pd.DataFrame, target_col: str = "total_kwh") -> pd.DataFrame:

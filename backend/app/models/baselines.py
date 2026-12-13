@@ -12,7 +12,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR
 from statsmodels.tsa.arima.model import ARIMA
 
-from app.features.engineering import FEATURE_COLUMNS, make_supervised
+from app.features.engineering import FEATURE_COLUMNS, make_supervised, train_val_cut
 from app.metrics import regression_metrics
 
 log = logging.getLogger(__name__)
@@ -27,8 +27,7 @@ BASELINE_NAMES = ("persistence", "arima", "svr", "lightgbm")
 
 def _split(df: pd.DataFrame, horizon_steps: int):
     sup = make_supervised(df, horizon_steps)
-    cut = max(1, int(len(sup) * 0.85))
-    return sup, cut
+    return sup, train_val_cut(len(sup))
 
 
 def _lightgbm_pred(train: pd.DataFrame, val: pd.DataFrame) -> np.ndarray:

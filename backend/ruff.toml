@@ -1,0 +1,14 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["artifacts"]
+
+[lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, simplify
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+# E501: long strings in messages read better unwrapped.
+# SIM108: a ternary isn't always clearer than an if/else.
+ignore = ["E501", "SIM108"]
+
+[lint.per-file-ignores]
+# conftest has to set the artifacts folder before the app is imported.
+"tests/conftest.py" = ["E402"]

@@ -5,13 +5,13 @@ import pandas as pd
 import shap
 from xgboost import XGBRegressor
 
-from app.features.engineering import FEATURE_COLUMNS, make_supervised
+from app.features.engineering import FEATURE_COLUMNS, build_features, make_supervised, train_val_cut
 from app.metrics import regression_metrics
 
 
 def train_xgb(df: pd.DataFrame, horizon_steps: int):
     sup = make_supervised(df, horizon_steps)
-    split = max(1, int(len(sup) * 0.85))
+    split = train_val_cut(len(sup))
     train, val = sup.iloc[:split], sup.iloc[split:]
 
     model = XGBRegressor(
@@ -37,7 +37,7 @@ def train_xgb(df: pd.DataFrame, horizon_steps: int):
         val_true = np.array([])
         metrics = regression_metrics(val_true, val_pred, n_features)
         baseline_metrics = metrics
-        residual_std = 0.5
+        residual_std = 0.5  # no validation rows to measure it; a wide, safe interval
 
     return {
         "model": model,
@@ -52,10 +52,6 @@ def train_xgb(df: pd.DataFrame, horizon_steps: int):
 
 
 def predict_latest(bundle: dict, df: pd.DataFrame) -> float:
-    from app.features.engineering import build_features
-
     feat_df = build_features(df)
     latest = feat_df.iloc[[-1]][FEATURE_COLUMNS]
     return float(bundle["model"].predict(latest)[0])
-
-

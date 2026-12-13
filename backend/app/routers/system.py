@@ -1,7 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks
 
 from app.config import BUILDING_ID
-from app.services import forecast_service
+from app.services import anomalies, training
 
 router = APIRouter(tags=["system"])
 
@@ -13,6 +13,6 @@ def health():
 
 @router.post("/retrain")
 def retrain(background_tasks: BackgroundTasks):
-    background_tasks.add_task(forecast_service.train_all_models, BUILDING_ID)
-    background_tasks.add_task(forecast_service.run_anomaly_scan, BUILDING_ID)
+    background_tasks.add_task(training.train_all_models, BUILDING_ID)
+    background_tasks.add_task(anomalies.run_anomaly_scan, BUILDING_ID)
     return {"status": "retraining_started"}

@@ -36,7 +36,9 @@ def test_benchmark_endpoint_returns_only_the_latest_run_per_model(seeded):
     session = get_session()
     try:
         old = datetime.utcnow() - timedelta(days=2)
-        session.add(BaselineRun(building_id=BUILDING_ID, floor=1, horizon="24h", model="lightgbm", trained_at=old, rmse=9.0))
+        session.add(
+            BaselineRun(building_id=BUILDING_ID, floor=1, horizon="24h", model="lightgbm", trained_at=old, rmse=9.0)
+        )
         session.add(BaselineRun(building_id=BUILDING_ID, floor=1, horizon="24h", model="lightgbm", rmse=0.5))
         session.commit()
     finally:

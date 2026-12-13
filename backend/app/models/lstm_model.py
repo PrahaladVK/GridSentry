@@ -7,6 +7,7 @@ import pandas as pd
 import torch
 from torch import nn
 
+from app.features.engineering import scale_stats, train_val_cut
 from app.metrics import regression_metrics
 
 SEQ_FEATURES = ["total_kwh", "outdoor_temp_c", "occupancy"]
@@ -52,15 +53,13 @@ def train_gru(df: pd.DataFrame, horizon_steps: int, lookback: int = 72, epochs: 
     raw = raw[:valid_len]
     target_series = target_series[:valid_len]
 
-    mean = raw.mean(axis=0)
-    std = raw.std(axis=0)
-    std[std == 0] = 1.0
+    mean, std = scale_stats(raw)
     scaler = ScalerStats(mean=mean, std=std)
     scaled = scaler.transform(raw)
     target_scaled = (target_series - mean[0]) / std[0]
 
     X, y = _build_sequences(scaled, target_scaled, lookback)
-    split = max(1, int(len(X) * 0.85))
+    split = train_val_cut(len(X))
     X_train, y_train = X[:split], y[:split]
     X_val, y_val = X[split:], y[split:]
 
@@ -123,5 +122,3 @@ def predict_latest(bundle: dict, df: pd.DataFrame) -> float:
     with torch.no_grad():
         pred_scaled = model(x).item()
     return float(scaler.inverse_target(pred_scaled))
-
-

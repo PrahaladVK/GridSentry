@@ -1,15 +1,9 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 
-from sqlalchemy import (
-    Column,
-    DateTime,
-    Float,
-    Integer,
-    String,
-    Boolean,
-    create_engine,
-)
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String, create_engine
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.config import DATABASE_URL
 
@@ -149,5 +143,15 @@ def init_db():
     Base.metadata.create_all(engine)
 
 
-def get_session():
+def get_session() -> Session:
     return SessionLocal()
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    """A session that is always closed; callers commit what they want kept."""
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()

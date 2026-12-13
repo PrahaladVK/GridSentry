@@ -15,14 +15,16 @@ def frame():
 
 @pytest.fixture(scope="session")
 def seeded(frame):
-    from app.config import BUILDING_ID, BUILDING_NAME, BUILDING_CITY, BUILDING_TIMEZONE, FLOORS
+    from app.config import BUILDING_CITY, BUILDING_ID, BUILDING_NAME, BUILDING_TIMEZONE, FLOORS
     from app.db import Building, Reading, get_session, init_db
 
     init_db()
     session = get_session()
     try:
         session.add(
-            Building(id=BUILDING_ID, name=BUILDING_NAME, city=BUILDING_CITY, floors=len(FLOORS), timezone=BUILDING_TIMEZONE)
+            Building(
+                id=BUILDING_ID, name=BUILDING_NAME, city=BUILDING_CITY, floors=len(FLOORS), timezone=BUILDING_TIMEZONE
+            )
         )
         for floor in FLOORS:
             scale = 1.0 + 0.2 * floor

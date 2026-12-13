@@ -12,8 +12,12 @@ from app.services import alerts
 @pytest.fixture(autouse=True)
 def clean_slate(seeded, monkeypatch):
     for var in (
-        "GRIDSENTRY_SMTP_HOST", "GRIDSENTRY_ALERT_EMAIL_TO", "GRIDSENTRY_SMS_WEBHOOK_URL",
-        "GRIDSENTRY_SMS_TO", "GRIDSENTRY_ALERT_COOLDOWN_MIN", "GRIDSENTRY_ALERT_MAX_PER_HOUR",
+        "GRIDSENTRY_SMTP_HOST",
+        "GRIDSENTRY_ALERT_EMAIL_TO",
+        "GRIDSENTRY_SMS_WEBHOOK_URL",
+        "GRIDSENTRY_SMS_TO",
+        "GRIDSENTRY_ALERT_COOLDOWN_MIN",
+        "GRIDSENTRY_ALERT_MAX_PER_HOUR",
     ):
         monkeypatch.delenv(var, raising=False)
     session = get_session()
@@ -39,8 +43,16 @@ def add_anomaly(floor=1, hours_before_latest=1, severity="high", status="open"):
     try:
         latest = session.query(Reading.ts).filter(Reading.floor == floor).order_by(Reading.ts.desc()).first()[0]
         row = Anomaly(
-            building_id=BUILDING_ID, floor=floor, ts=latest - timedelta(hours=hours_before_latest),
-            metric="total_kwh", value=2.0, expected=0.5, score=1.0, method="both", severity=severity, status=status,
+            building_id=BUILDING_ID,
+            floor=floor,
+            ts=latest - timedelta(hours=hours_before_latest),
+            metric="total_kwh",
+            value=2.0,
+            expected=0.5,
+            score=1.0,
+            method="both",
+            severity=severity,
+            status=status,
         )
         session.add(row)
         session.commit()
@@ -138,11 +150,11 @@ def test_sms_webhook_is_used_when_configured(monkeypatch):
 
 
 def test_scan_triggers_the_dispatcher(sent, monkeypatch):
-    from app.services import forecast_service
+    from app.services import anomalies
 
     called = []
     monkeypatch.setattr(alerts, "dispatch_pending", lambda: called.append(1) or {})
-    created = forecast_service.run_anomaly_scan(BUILDING_ID)
+    created = anomalies.run_anomaly_scan(BUILDING_ID)
     assert bool(called) == (created > 0)
 
 
