@@ -26,15 +26,21 @@ find_python() {
   fail "GridSentry needs Python 3.10, 3.11 or 3.12 (e.g. 'brew install python@3.12' or 'sudo apt install python3.12-venv')."
 }
 
-check_macos_openmp() {
+check_macos() {
+  [ "$(uname -s)" = "Darwin" ] || return 0
+  if [ "$(uname -m)" != "arm64" ]; then
+    fail "The pinned PyTorch has no build for Intel Macs. Use Docker instead: docker compose up --build"
+  fi
   # XGBoost and LightGBM load libomp at import time on macOS.
-  if [ "$(uname -s)" = "Darwin" ] && ! { command -v brew >/dev/null 2>&1 && brew list libomp >/dev/null 2>&1; }; then
+  if ! { command -v brew >/dev/null 2>&1 && brew list libomp >/dev/null 2>&1; }; then
     fail "XGBoost and LightGBM need OpenMP on macOS. Install it with 'brew install libomp', then run this again."
   fi
 }
 
 open_browser() {
-  if command -v open >/dev/null 2>&1 && [ "$(uname -s)" = "Darwin" ]; then
+  if [ -n "${CI:-}" ]; then
+    return # no browser on a CI runner
+  elif command -v open >/dev/null 2>&1 && [ "$(uname -s)" = "Darwin" ]; then
     open "$dashboard_url"
   elif command -v xdg-open >/dev/null 2>&1; then
     xdg-open "$dashboard_url" >/dev/null 2>&1 || true
@@ -44,7 +50,7 @@ open_browser() {
 }
 
 command -v npm >/dev/null 2>&1 || fail "Node.js 20 or newer is needed for the dashboard (https://nodejs.org)."
-check_macos_openmp
+check_macos
 
 if [ ! -x "$venv/bin/python" ]; then
   python="$(find_python)"
@@ -70,8 +76,14 @@ if [ ! -d "$frontend/node_modules" ]; then
   (cd "$frontend" && npm install)
 fi
 
-# Stop both servers, and anything they started, when this script exits or Ctrl+C is pressed.
-trap 'trap - EXIT; kill 0' EXIT INT TERM
+# Stop both servers when this script exits or Ctrl+C is pressed.
+stop_servers() {
+  trap - EXIT INT TERM
+  kill $(jobs -p) 2>/dev/null || true
+  wait 2>/dev/null || true
+  exit
+}
+trap stop_servers EXIT INT TERM
 
 echo "Starting backend on http://127.0.0.1:8000 ..."
 (cd "$backend" && exec "$venv_python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000) &

@@ -8,7 +8,12 @@ on:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    name: Backend (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: backend
@@ -21,27 +26,24 @@ jobs:
           cache: "pip"
           cache-dependency-path: backend/requirements-dev.txt
 
+      - name: Install OpenMP (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libomp
+
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      - name: Compile check
-        run: python -m compileall app seed.py
+      - name: Lint
+        run: ruff check .
 
-      - name: Import app
-        run: python -c "from app.main import app"
+      - name: Format
+        run: ruff format --check .
 
       - name: Tests
         run: python -m pytest -q
 
-  compose:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate compose file
-        run: docker compose config -q
-
   frontend:
+    name: Frontend
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,5 +63,72 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format
+        run: npm run format:check
+
       - name: Build
         run: npm run build
+
+  launch-script:
+    # Runs run.sh from a clean checkout, the way a macOS or Linux user would,
+    # and checks that the API and the dashboard both come up.
+    name: run.sh (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install OpenMP (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libomp
+
+      - name: Start GridSentry
+        run: |
+          ./run.sh > run.log 2>&1 &
+          echo $! > run.pid
+
+      - name: Wait for the API and the dashboard
+        run: |
+          for _ in $(seq 1 180); do
+            if curl -fs http://127.0.0.1:8000/health && curl -fs -o /dev/null http://localhost:5173; then
+              curl -fs "http://127.0.0.1:8000/forecast?floor=1&horizon=1h" > /dev/null
+              echo "GridSentry is up."
+              exit 0
+            fi
+            if ! kill -0 "$(cat run.pid)" 2>/dev/null; then
+              echo "run.sh exited early."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for GridSentry."
+          exit 1
+
+      - name: Show the run.sh output
+        if: always()
+        run: cat run.log
+
+      - name: Stop GridSentry
+        if: always()
+        run: kill "$(cat run.pid)" 2>/dev/null || true
+
+  compose:
+    name: Docker compose file
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose file
+        run: docker compose config -q

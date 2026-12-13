@@ -1,12 +1,13 @@
 # GridSentry
 
-![version](https://img.shields.io/badge/version-1.0.0-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
+![version](https://img.shields.io/badge/version-1.0.1-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
 
-**Occupancy-aware energy consumption forecasting for smart buildings** — Capstone project, MIT-WPU.
+Energy use forecasting for buildings, built as my capstone project at MIT-WPU.
 
-Forecasts a building's electricity use 1 hour, 24 hours, and 7 days ahead with a GRU + XGBoost ensemble, flags anomalies with a control-chart + autoencoder, and serves it through a FastAPI backend and React dashboard.
-
-## Screenshots
+GridSentry predicts how much electricity each floor of a building will use 1 hour, 24 hours and 7 days
+ahead, flags unusual spikes, and shows it all on a web dashboard. The forecasts come from a GRU and
+an XGBoost model blended together. Spikes are found with a control chart and an autoencoder. The
+backend is FastAPI over SQLite and the dashboard is React.
 
 | Dashboard | Forecast Explorer |
 |---|---|
@@ -22,72 +23,91 @@ Forecasts a building's electricity use 1 hour, 24 hours, and 7 days ahead with a
 
 ## Data
 
-Runs on the real, public **[UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G)** dataset (a real house in Belgium, Jan–May 2016). 
-The single real meter is split into 4 zones using each zone's own real room-sensor activity, so every floor traces back to genuine measurements rather than invented numbers:
+It uses the public [UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G) dataset, which
+is one real house in Belgium from January to May 2016. The house has a single meter, so I split it
+into four zones using each zone's own room sensors: Kitchen & Living, Utility & Office, Bath &
+Ironing, and Bedrooms. Occupancy is estimated from those sensors, not measured. The house has no
+HVAC or elevator, so those columns are 0.
 
-| Floor | Zone |
-|---|---|
-| 1 | Kitchen & Living |
-| 2 | Utility & Office |
-| 3 | Bath & Ironing |
-| 4 | Bedrooms |
+After the real data runs out, a scheduled job keeps the dashboard moving by replaying each floor's
+readings from a week earlier with a little noise added.
 
-`hvac_kwh`/`elevator_kwh` are `0` (this house has neither); `occupancy` is an inferred proxy, not a sensor reading. Once the real May-2016 timeline runs out, a scheduled tick keeps the dashboard live by replaying each floor's own reading from a week earlier with jitter.
+The [preprocessing notebook](notebooks/GridSentry_Preprocessing.ipynb) does the same download,
+hourly resample and zone split as the app, with some exploratory analysis. The
+[training notebook](notebooks/GridSentry_Model_Training.ipynb) trains the same models, compares them
+with ARIMA, SVR, LightGBM and a "same as last hour" baseline, and checks the results against the base
+paper (Anan et al., 2024). Both run in Colab or Jupyter in about 10 minutes on a laptop CPU.
 
-The same download → hourly resample → zone split pipeline, plus a full exploratory data analysis,
-is also available as a standalone, runnable notebook:
-[`notebooks/GridSentry_Preprocessing.ipynb`](notebooks/GridSentry_Preprocessing.ipynb)
-(open it in Colab or Jupyter). It saves its output to `notebooks/data/processed/gridsentry_readings.csv`.
+## What's in it
 
-A second notebook, [`notebooks/GridSentry_Model_Training.ipynb`](notebooks/GridSentry_Model_Training.ipynb),
-trains the same GRU + XGBoost ensemble and anomaly detector the app uses - for every floor and
-horizon - and scores them against ARIMA, SVR, LightGBM and persistence, runs a feature ablation, and
-compares the results against the base paper's published numbers (Anan et al., 2024). Both notebooks
-were run top to bottom and reproduce the numbers in the Model Lab. A full run takes about 10 minutes
-on a laptop CPU.
+- Forecasting with a GRU + XGBoost ensemble and SHAP explanations (`backend/app/models/`)
+- ARIMA, SVR, LightGBM and persistence scored on the same data for comparison
+- Anomaly detection with a control chart and an autoencoder (`backend/app/anomaly/`)
+- Energy saving tips based on each floor's own history
+- Email or SMS alerts for high-severity anomalies, rate limited per floor and per hour
+- A weekly PDF or CSV report, saved every Monday at 06:00
+- Nightly retraining and regular anomaly scans (APScheduler)
+- A React + Recharts dashboard (`frontend/src`)
 
-## What it implements
-
-- **Forecasting** — GRU + XGBoost ensemble, blended by validation RMSE, with SHAP explainability (`backend/app/models/`)
-- **Model comparison** — ARIMA, SVR, LightGBM and naive persistence scored on the same validation window as the ensemble, shown in the Model Lab (`backend/app/models/baselines.py`)
-- **Anomaly detection** — control chart + autoencoder (`backend/app/anomaly/`)
-- **Recommendations** — rule-based tips grounded in each floor's historical climatology (`backend/app/services/recommendation.py`)
-- **Alert dispatcher** — emails or texts (SMS webhook) when a new high-severity anomaly appears, rate limited per floor and per hour (`backend/app/services/alerts.py`)
-- **Report builder** — weekly consumption, anomaly and forecast-accuracy summary as PDF or CSV, saved every Monday 06:00 (`backend/app/services/reports.py`)
-- **API** — FastAPI over SQLite: `/forecast`, `/anomalies`, `/recommendations`, `/alerts`, `/reports`, `/retrain`, ... (`backend/app/routers/`)
-- **Scheduler** — nightly retraining, anomaly re-scans, live-ingestion tick, weekly report (APScheduler, `main.py`)
-- **Dashboard** — React + Recharts (`frontend/src`)
-
-Architecture diagram: [`docs/GridSentry-Architecture.drawio`](docs/GridSentry-Architecture.drawio) ([PNG](docs/GridSentry-Architecture.png))
+There's an [architecture diagram](docs/GridSentry-Architecture.png) in `docs/`.
 
 ## Running it
 
-One command sets up and starts everything (venv, dependencies, database seed, both servers) and
-opens the dashboard in your browser:
+You need Python 3.10, 3.11 or 3.12 and Node.js 20 or newer. It runs on Windows, Linux and Apple
+Silicon Macs. On Intel Macs, use Docker (below), because the version of PyTorch it uses has no
+build for them.
+
+On Windows:
 
 ```powershell
-./run.ps1      # Windows
+./run.ps1
 ```
+
+On macOS or Linux:
 
 ```bash
-./run.sh       # macOS / Linux
+./run.sh
 ```
 
-Re-running it is safe — it skips steps that are already done (existing venv, installed
-dependencies, seeded database) and just starts the servers.
+On a Mac, install OpenMP first with `brew install libomp`. XGBoost and LightGBM need it. On
+Debian or Ubuntu you may also need `sudo apt install python3-venv`.
+
+The script creates a virtual environment, installs everything, downloads the data, trains the
+models (a few minutes the first time), then starts the API and the dashboard and opens
+`http://localhost:5173`. Running it again skips what's already done. The API docs are at
+`http://127.0.0.1:8000/docs`.
 
 <details>
-<summary>Manual setup, if you'd rather run each step yourself</summary>
+<summary>Doing the steps by hand</summary>
+
+Backend, on macOS or Linux:
 
 ```bash
-# Backend
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python seed.py
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Backend, on Windows (PowerShell):
+
+```powershell
 cd backend
 python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
-.venv/Scripts/python seed.py            # downloads data + trains models (a few minutes)
-.venv/Scripts/uvicorn app.main:app --host 127.0.0.1 --port 8000
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python seed.py
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-# Frontend (separate terminal)
+On Linux, `pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu` before the
+requirements saves a few GB, since the models train on the CPU anyway.
+
+Dashboard, in a second terminal:
+
+```bash
 cd frontend
 npm install
 npm run dev
@@ -95,51 +115,51 @@ npm run dev
 
 </details>
 
-Open `http://localhost:5173` — the frontend expects the API at `http://127.0.0.1:8000`.
-The interactive API docs are at `http://127.0.0.1:8000/docs`.
-
 ## Docker
 
 ```bash
 docker compose up --build
 ```
 
-The dashboard is then at `http://localhost:8080` and the API at `http://localhost:8000`. The first
-start downloads the dataset and trains the models into the `gridsentry-data` volume, which takes a
-few minutes; later starts reuse it. The compose file passes the optional alert settings below
-through from your environment.
+This works the same on every OS. The dashboard is at `http://localhost:8080` and the API at
+`http://localhost:8000`. The first start downloads the data and trains the models into the
+`gridsentry-data` volume, which takes a few minutes.
 
-## Tests
+## Tests and checks
+
+With the backend's virtual environment active:
 
 ```bash
 cd backend
-.venv/Scripts/pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest
+pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+python -m pytest
 ```
 
-The suite covers the metrics, feature engineering, the zone split, the anomaly detector, the
-ensemble, the comparison models, the alert dispatcher, the report builder and the REST API. It runs against a throwaway database (see `GRIDSENTRY_ARTIFACTS_DIR`
-below) and needs no network access, so it never touches your seeded data.
+The tests use a throwaway database and need no network, so they don't touch your data. For the
+dashboard, run `npm run lint`, `npm run format:check` and `npm run build` in `frontend`. CI runs all
+of these, the backend on Windows, macOS and Linux, and also starts the app with `run.sh` on macOS
+and Linux to make sure it comes up.
 
 ## Configuration
 
-| Variable | Default | Purpose |
+All optional, set as environment variables.
+
+| Variable | Default | What it does |
 |---|---|---|
-| `GRIDSENTRY_ARTIFACTS_DIR` | `backend/artifacts` | Where the SQLite database, saved models and reports live |
+| `GRIDSENTRY_ARTIFACTS_DIR` | `backend/artifacts` | Where the database, models and reports are kept |
 | `GRIDSENTRY_CORS_ORIGINS` | none | Extra comma-separated origins allowed to call the API |
 | `GRIDSENTRY_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM` | none, port 587 | SMTP server for alert emails |
 | `GRIDSENTRY_ALERT_EMAIL_TO` | none | Comma-separated alert recipients |
-| `GRIDSENTRY_SMS_WEBHOOK_URL`, `GRIDSENTRY_SMS_TO` | none | HTTP endpoint that sends texts (receives JSON `{to, message}`) and the numbers to text |
+| `GRIDSENTRY_SMS_WEBHOOK_URL`, `GRIDSENTRY_SMS_TO` | none | An HTTP endpoint that sends texts (gets JSON `{to, message}`), and the numbers to text |
 | `GRIDSENTRY_ALERT_COOLDOWN_MIN` | `60` | Minutes before the same floor can alert again |
-| `GRIDSENTRY_ALERT_MAX_PER_HOUR` | `6` | Most alerts the whole building can send per hour |
-| `VITE_API_URL` | `http://127.0.0.1:8000` | API address the frontend calls (set at build time) |
+| `GRIDSENTRY_ALERT_MAX_PER_HOUR` | `6` | Most alerts the building can send in an hour |
+| `VITE_API_URL` | `http://127.0.0.1:8000` | The API address the dashboard calls, set at build time |
 
-With no email or SMS settings, alerts are still raised and appear in the alert log on the
-Reports & Alerts page, they just aren't sent anywhere.
+Without email or SMS settings, alerts still show up in the alert log on the Reports & Alerts page.
 
-## Project info
+## More
 
-See [CHANGELOG.md](CHANGELOG.md) for release history, [CONTRIBUTING.md](CONTRIBUTING.md)
-for how to contribute, and [LICENSE](LICENSE) for terms of use.
-
-
+[CHANGELOG.md](CHANGELOG.md) has the release history and [CONTRIBUTING.md](CONTRIBUTING.md) explains
+how to contribute. GridSentry is MIT licensed, see [LICENSE](LICENSE).
