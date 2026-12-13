@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Topbar from "../components/Topbar";
 import { TopProgress } from "../components/Skeleton";
 import { useToast } from "../context/ToastContext";
@@ -16,17 +16,18 @@ export default function Anomalies() {
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
   const [statusFilter, setStatusFilter] = useState("open");
-  const [loading, setLoading] = useState(true);
+  // Loading until the list for the current filter has arrived.
+  const [loadedFilter, setLoadedFilter] = useState(null);
+  const loading = loadedFilter !== statusFilter;
 
-  const load = () => {
-    setLoading(true);
+  const load = useCallback(() => {
     getAnomalies(statusFilter === "all" ? {} : { status: statusFilter })
       .then(setItems)
       .catch(() => showToast("Couldn't load anomalies — check the API.", "error"))
-      .finally(() => setLoading(false));
-  };
+      .finally(() => setLoadedFilter(statusFilter));
+  }, [statusFilter, showToast]);
 
-  useEffect(load, [statusFilter, showToast]);
+  useEffect(load, [load]);
 
   const handleStatus = async (id, status) => {
     try {
@@ -107,7 +108,12 @@ export default function Anomalies() {
               <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
                 <span
                   className="pill"
-                  style={{ background: "white", color: s.text, border: `1px solid ${s.border}`, textTransform: "capitalize" }}
+                  style={{
+                    background: "white",
+                    color: s.text,
+                    border: `1px solid ${s.border}`,
+                    textTransform: "capitalize",
+                  }}
                 >
                   {a.severity}
                 </span>

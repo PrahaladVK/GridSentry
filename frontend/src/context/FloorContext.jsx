@@ -17,11 +17,7 @@ export function FloorProvider({ children }) {
     window.localStorage.setItem("gridsentry.horizon", horizon);
   }, [horizon]);
 
-  return (
-    <FloorContext.Provider value={{ floor, setFloor, horizon, setHorizon }}>
-      {children}
-    </FloorContext.Provider>
-  );
+  return <FloorContext.Provider value={{ floor, setFloor, horizon, setHorizon }}>{children}</FloorContext.Provider>;
 }
 
 export function useFloor() {

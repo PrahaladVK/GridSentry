@@ -87,7 +87,11 @@ export default function Dashboard() {
 
     async function loadSnapshot() {
       const results = await Promise.all(
-        FLOORS.map((f) => getLiveSeries(f, 1).then((d) => d[d.length - 1]).catch(() => null))
+        FLOORS.map((f) =>
+          getLiveSeries(f, 1)
+            .then((d) => d[d.length - 1])
+            .catch(() => null),
+        ),
       );
       if (!cancelled) setFloorSnapshot(results);
     }
@@ -151,11 +155,7 @@ export default function Dashboard() {
         <KpiCard
           label="24h model vs. baseline"
           loading={initialLoad && !forecast24h}
-          value={
-            forecast24h?.model_metrics?.rmse != null
-              ? `${forecast24h.model_metrics.rmse.toFixed(2)}`
-              : "—"
-          }
+          value={forecast24h?.model_metrics?.rmse != null ? `${forecast24h.model_metrics.rmse.toFixed(2)}` : "—"}
           unit="RMSE"
           accent="var(--teal)"
           hint={
@@ -196,14 +196,34 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="#ffe9cc" strokeDasharray="4 6" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9a91ab" }} minTickGap={40} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: "#9a91ab" }}
+                  minTickGap={40}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis tick={{ fontSize: 11, fill: "#9a91ab" }} axisLine={false} tickLine={false} width={36} />
                 <Tooltip
                   contentStyle={{ borderRadius: 12, border: "1px solid #ffe4bf", fontSize: 12.5 }}
                   labelStyle={{ fontWeight: 700 }}
                 />
-                <Area type="monotone" dataKey="total" name="Total" stroke="#ffb703" strokeWidth={2.5} fill="url(#totalGrad)" />
-                <Area type="monotone" dataKey="hvac" name="HVAC" stroke="#3a86ff" strokeWidth={2} fill="url(#hvacGrad)" />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  name="Total"
+                  stroke="#ffb703"
+                  strokeWidth={2.5}
+                  fill="url(#totalGrad)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="hvac"
+                  name="HVAC"
+                  stroke="#3a86ff"
+                  strokeWidth={2}
+                  fill="url(#hvacGrad)"
+                />
               </AreaChart>
             </ResponsiveContainer>
           )}

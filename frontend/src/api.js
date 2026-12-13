@@ -20,13 +20,11 @@ export const getModelRuns = () => client.get("/forecast/models").then((r) => r.d
 
 export const getBenchmark = () => client.get("/forecast/benchmark").then((r) => r.data);
 
-export const getAnomalies = (params = {}) =>
-  client.get("/anomalies", { params }).then((r) => r.data);
+export const getAnomalies = (params = {}) => client.get("/anomalies", { params }).then((r) => r.data);
 
 export const getAnomalyEvaluation = () => client.get("/anomalies/evaluation").then((r) => r.data);
 
-export const updateAnomalyStatus = (id, status) =>
-  client.patch(`/anomalies/${id}`, { status }).then((r) => r.data);
+export const updateAnomalyStatus = (id, status) => client.patch(`/anomalies/${id}`, { status }).then((r) => r.data);
 
 export const getRecommendations = () => client.get("/recommendations").then((r) => r.data);
 

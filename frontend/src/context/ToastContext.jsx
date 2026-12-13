@@ -17,7 +17,7 @@ export function ToastProvider({ children }) {
       setToasts((t) => [...t, { id, message, type }]);
       setTimeout(() => dismiss(id), duration);
     },
-    [dismiss]
+    [dismiss],
   );
 
   return (

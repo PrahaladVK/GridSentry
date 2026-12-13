@@ -12,13 +12,22 @@ import {
   reportDownloadUrl,
   sendTestAlert,
 } from "../api";
+import DataTable, { EmptyRow, Row, Td, Th } from "../components/DataTable";
+import { BAD, GOOD, fixed, signed } from "../format";
 
-const th = { padding: "12px 16px", fontSize: 11.5, color: "var(--ink-soft)", textTransform: "uppercase" };
-const td = { padding: "10px 16px" };
+const STATUS_COLOR = { sent: GOOD, logged: GOOD, failed: BAD, suppressed: "#a06a00" };
+const FLOOR_HEAD = ["Floor", "Week kWh", "Change", "Avg kWh/h", "Peak kWh", "Anomalies (high)", "Open", "Forecast MAE"];
+const ALERT_HEAD = ["When", "Floor", "Channel", "Status", "Message"];
 
-const STATUS_COLOR = { sent: "#0a9f74", logged: "#0a9f74", failed: "#c23b2c", suppressed: "#a06a00" };
-
-const fmt = (v, digits = 1, suffix = "") => (v == null ? "—" : `${v.toFixed(digits)}${suffix}`);
+function alertSummary(settings, channels) {
+  const sending = settings
+    ? `${channels.length ? `Sending by ${channels.join(" and ")}` : "No email or SMS configured, so alerts are only logged"}. `
+    : "";
+  return (
+    `${sending}Limits: one alert per floor every ${settings?.cooldown_minutes ?? 60} minutes, ` +
+    `at most ${settings?.max_per_hour ?? 6} per hour.`
+  );
+}
 
 export default function Reports() {
   const { showToast } = useToast();
@@ -96,7 +105,7 @@ export default function Reports() {
         <KpiCard
           label="Change vs. last week"
           loading={loading}
-          value={total?.change_pct != null ? `${total.change_pct > 0 ? "+" : ""}${total.change_pct.toFixed(1)}` : "—"}
+          value={signed(total?.change_pct)}
           unit="%"
           accent="var(--teal)"
           hint={total ? `Previous week: ${total.previous_week_kwh.toFixed(0)} kWh` : ""}
@@ -123,108 +132,73 @@ export default function Reports() {
         </button>
       </div>
 
-      <div className="card" style={{ padding: 0, overflow: "hidden", marginBottom: 20 }}>
-        <div style={{ padding: "18px 22px 4px" }}>
-          <h3 style={{ fontSize: 16 }}>Weekly summary by floor</h3>
-          <p style={{ fontSize: 12.5, color: "var(--ink-faint)", marginTop: 4 }}>
-            Forecast accuracy is checked against the readings that arrived after each forecast was served. A report
-            is also saved automatically every Monday at 06:00.
-          </p>
-        </div>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 10 }}>
-          <thead>
-            <tr style={{ background: "var(--surface-soft)", textAlign: "left" }}>
-              {["Floor", "Week kWh", "Change", "Avg kWh/h", "Peak kWh", "Anomalies (high)", "Open", "Forecast MAE"].map((h) => (
-                <th key={h} style={th}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(report?.floors || []).map((f) => (
-              <tr key={f.floor} className="data-row" style={{ borderTop: "1px solid var(--border)" }}>
-                <td style={{ ...td, fontWeight: 600 }}>Floor {f.floor}</td>
-                <td style={td}>{fmt(f.week_kwh)}</td>
-                <td style={{ ...td, color: f.change_pct > 0 ? "#c23b2c" : "#0a9f74", fontWeight: 700 }}>
-                  {f.change_pct != null ? `${f.change_pct > 0 ? "+" : ""}${f.change_pct.toFixed(1)}%` : "—"}
-                </td>
-                <td style={td}>{fmt(f.avg_kwh_per_hour, 3)}</td>
-                <td style={td}>{fmt(f.peak_kwh, 3)}</td>
-                <td style={td}>
-                  {f.high_anomalies + f.medium_anomalies} ({f.high_anomalies})
-                </td>
-                <td style={td}>{f.open_anomalies}</td>
-                <td style={td}>{fmt(f.forecast_mae, 3)}</td>
-              </tr>
-            ))}
-            {!report && !loading && (
-              <tr>
-                <td colSpan={8} style={{ padding: 16, color: "var(--ink-faint)" }}>
-                  No readings yet - nothing to report on.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        title="Weekly summary by floor"
+        description="Forecast accuracy is checked against the readings that arrived after each forecast was served. A report is also saved automatically every Monday at 06:00."
+        head={FLOOR_HEAD.map((h) => (
+          <Th key={h}>{h}</Th>
+        ))}
+      >
+        {(report?.floors || []).map((f) => (
+          <Row key={f.floor}>
+            <Td style={{ fontWeight: 600 }}>Floor {f.floor}</Td>
+            <Td>{fixed(f.week_kwh, 1)}</Td>
+            <Td style={{ color: f.change_pct > 0 ? BAD : GOOD, fontWeight: 700 }}>{signed(f.change_pct, 1, "%")}</Td>
+            <Td>{fixed(f.avg_kwh_per_hour, 3)}</Td>
+            <Td>{fixed(f.peak_kwh, 3)}</Td>
+            <Td>
+              {f.high_anomalies + f.medium_anomalies} ({f.high_anomalies})
+            </Td>
+            <Td>{f.open_anomalies}</Td>
+            <Td>{fixed(f.forecast_mae, 3)}</Td>
+          </Row>
+        ))}
+        {!report && !loading && (
+          <EmptyRow colSpan={FLOOR_HEAD.length}>No readings yet - nothing to report on.</EmptyRow>
+        )}
+      </DataTable>
 
-      <div className="card" style={{ padding: 0, overflow: "hidden", marginBottom: 20 }}>
-        <div style={{ padding: "18px 22px 4px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 260 }}>
-            <h3 style={{ fontSize: 16 }}>Alert log</h3>
-            <p style={{ fontSize: 12.5, color: "var(--ink-faint)", marginTop: 4 }}>
-              {alertSettings
-                ? `${channels.length ? `Sending by ${channels.join(" and ")}` : "No email or SMS configured, so alerts are only logged"}. `
-                : ""}
-              Limits: one alert per floor every {alertSettings?.cooldown_minutes ?? 60} minutes, at most{" "}
-              {alertSettings?.max_per_hour ?? 6} per hour.
-            </p>
-          </div>
+      <DataTable
+        title="Alert log"
+        description={alertSummary(alertSettings, channels)}
+        actions={
           <button className="btn btn-ghost" onClick={onTestAlert} disabled={busy}>
             Send test alert
           </button>
-        </div>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 10 }}>
-          <thead>
-            <tr style={{ background: "var(--surface-soft)", textAlign: "left" }}>
-              {["When", "Floor", "Channel", "Status", "Message"].map((h) => (
-                <th key={h} style={th}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {alerts.map((a) => (
-              <tr key={a.id} className="data-row" style={{ borderTop: "1px solid var(--border)" }}>
-                <td style={{ ...td, color: "var(--ink-faint)" }}>
-                  {new Date(`${a.created_at}Z`).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
-                </td>
-                <td style={td}>{a.floor || "—"}</td>
-                <td style={td}>{a.channel}</td>
-                <td style={{ ...td, fontWeight: 700, color: STATUS_COLOR[a.status] || "inherit" }}>
-                  {a.status}
-                  {a.detail ? <span style={{ fontWeight: 400, color: "var(--ink-faint)" }}> ({a.detail})</span> : null}
-                </td>
-                <td style={td}>{a.subject}</td>
-              </tr>
-            ))}
-            {alerts.length === 0 && !loading && (
-              <tr>
-                <td colSpan={5} style={{ padding: 16, color: "var(--ink-faint)" }}>
-                  No alerts yet. One is raised when a new high-severity anomaly is detected.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+        }
+        head={ALERT_HEAD.map((h) => (
+          <Th key={h}>{h}</Th>
+        ))}
+      >
+        {alerts.map((a) => (
+          <Row key={a.id}>
+            <Td style={{ color: "var(--ink-faint)" }}>
+              {/* The API sends UTC without a zone marker. */}
+              {new Date(`${a.created_at}Z`).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+            </Td>
+            <Td>{a.floor || "—"}</Td>
+            <Td>{a.channel}</Td>
+            <Td style={{ fontWeight: 700, color: STATUS_COLOR[a.status] || "inherit" }}>
+              {a.status}
+              {a.detail ? <span style={{ fontWeight: 400, color: "var(--ink-faint)" }}> ({a.detail})</span> : null}
+            </Td>
+            <Td>{a.subject}</Td>
+          </Row>
+        ))}
+        {alerts.length === 0 && !loading && (
+          <EmptyRow colSpan={ALERT_HEAD.length}>
+            No alerts yet. One is raised when a new high-severity anomaly is detected.
+          </EmptyRow>
+        )}
+      </DataTable>
 
       {saved.length > 0 && (
         <div className="card" style={{ color: "var(--ink-soft)", fontSize: 13 }}>
           <strong style={{ color: "var(--ink)" }}>Saved on the server:</strong>{" "}
-          {saved.slice(0, 6).map((s) => s.name).join(", ")}
+          {saved
+            .slice(0, 6)
+            .map((s) => s.name)
+            .join(", ")}
         </div>
       )}
     </div>

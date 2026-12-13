@@ -1,14 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Topbar from "../components/Topbar";
 import KpiCard from "../components/KpiCard";
 import { Skeleton, TopProgress } from "../components/Skeleton";
@@ -27,12 +18,14 @@ export default function ForecastExplorer() {
   const { showToast } = useToast();
   const [forecast, setForecast] = useState(null);
   const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [initialLoad, setInitialLoad] = useState(true);
+  // Loading until the data for the selected floor and horizon has arrived.
+  const [loadedKey, setLoadedKey] = useState(null);
+  const requestKey = `${floor}-${horizon}`;
+  const loading = loadedKey !== requestKey;
+  const initialLoad = loadedKey === null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     Promise.all([getForecast(floor, horizon), getForecastHistory(floor, horizon, 60)])
       .then(([f, h]) => {
         if (cancelled) return;
@@ -43,9 +36,7 @@ export default function ForecastExplorer() {
         if (!cancelled) showToast("Couldn't load the forecast — retrying shortly.", "error");
       })
       .finally(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setInitialLoad(false);
+        if (!cancelled) setLoadedKey(`${floor}-${horizon}`);
       });
     return () => {
       cancelled = true;
@@ -125,13 +116,41 @@ export default function ForecastExplorer() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="#ffe9cc" strokeDasharray="4 6" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10.5, fill: "#9a91ab" }} minTickGap={30} axisLine={false} tickLine={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10.5, fill: "#9a91ab" }}
+                    minTickGap={30}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <YAxis tick={{ fontSize: 11, fill: "#9a91ab" }} axisLine={false} tickLine={false} width={36} />
                   <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #ffe4bf", fontSize: 12.5 }} />
                   <Area dataKey="band" name="Prediction interval" stroke="none" fill="url(#bandGrad)" />
-                  <Line type="monotone" dataKey="predicted" name="Ensemble" stroke="#ffb703" strokeWidth={2.5} dot={false} />
-                  <Line type="monotone" dataKey="baseline" name="Naive baseline" stroke="#8338ec" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
-                  <Line type="monotone" dataKey="actual" name="Actual" stroke="#06d6a0" strokeWidth={2} dot={{ r: 2 }} />
+                  <Line
+                    type="monotone"
+                    dataKey="predicted"
+                    name="Ensemble"
+                    stroke="#ffb703"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="baseline"
+                    name="Naive baseline"
+                    stroke="#8338ec"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="actual"
+                    name="Actual"
+                    stroke="#06d6a0"
+                    strokeWidth={2}
+                    dot={{ r: 2 }}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -154,7 +173,10 @@ export default function ForecastExplorer() {
                           style={{
                             height: "100%",
                             width: `${Math.min(100, Math.abs(f.impact) * 120)}%`,
-                            background: f.impact >= 0 ? "linear-gradient(90deg,#06d6a0,#3ee6b3)" : "linear-gradient(90deg,#ff6b6b,#ff9b8f)",
+                            background:
+                              f.impact >= 0
+                                ? "linear-gradient(90deg,#06d6a0,#3ee6b3)"
+                                : "linear-gradient(90deg,#ff6b6b,#ff9b8f)",
                           }}
                         />
                       </div>
@@ -166,11 +188,27 @@ export default function ForecastExplorer() {
               <div className="card">
                 <h3 style={{ fontSize: 16, marginBottom: 12 }}>Accuracy: ensemble vs. baseline</h3>
                 {["rmse", "mae", "mape"].map((k) => (
-                  <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, padding: "6px 0", borderBottom: "1px dashed #ffe4bf" }}>
-                    <span style={{ color: "var(--ink-soft)", textTransform: "uppercase", fontWeight: 700, fontSize: 11.5 }}>{k}</span>
+                  <div
+                    key={k}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 13,
+                      padding: "6px 0",
+                      borderBottom: "1px dashed #ffe4bf",
+                    }}
+                  >
+                    <span
+                      style={{ color: "var(--ink-soft)", textTransform: "uppercase", fontWeight: 700, fontSize: 11.5 }}
+                    >
+                      {k}
+                    </span>
                     <span>
                       <strong>{forecast.model_metrics?.[k]?.toFixed?.(3) ?? "—"}</strong>
-                      <span style={{ color: "var(--ink-faint)" }}> vs {forecast.baseline_metrics?.[k]?.toFixed?.(3) ?? "—"}</span>
+                      <span style={{ color: "var(--ink-faint)" }}>
+                        {" "}
+                        vs {forecast.baseline_metrics?.[k]?.toFixed?.(3) ?? "—"}
+                      </span>
                     </span>
                   </div>
                 ))}

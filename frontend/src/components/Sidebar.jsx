@@ -1,5 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { IconAlertTriangle, IconClipboard, IconFileText, IconFlask, IconGrid, IconShield, IconTrendingUp } from "./icons";
+import {
+  IconAlertTriangle,
+  IconClipboard,
+  IconFileText,
+  IconFlask,
+  IconGrid,
+  IconShield,
+  IconTrendingUp,
+} from "./icons";
 
 const NAV = [
   { to: "/", label: "Dashboard", Icon: IconGrid, end: true },
@@ -42,9 +50,7 @@ export default function Sidebar() {
           <IconShield width={21} height={21} strokeWidth={2.2} />
         </div>
         <div>
-          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 19, lineHeight: 1 }}>
-            GridSentry
-          </div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 19, lineHeight: 1 }}>GridSentry</div>
           <div style={{ fontSize: 11, color: "var(--ink-faint)", fontWeight: 600, letterSpacing: 0.3 }}>
             ENERGY FORECASTING
           </div>
@@ -53,12 +59,7 @@ export default function Sidebar() {
 
       <nav style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {NAV.map(({ to, label, Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) => `navlink ${isActive ? "active" : ""}`}
-          >
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `navlink ${isActive ? "active" : ""}`}>
             <Icon width={17} height={17} />
             {label}
           </NavLink>
@@ -74,8 +75,8 @@ export default function Sidebar() {
           }}
         >
           <div style={{ fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.5 }}>
-            Ensemble: <strong style={{ color: "var(--ink)" }}>GRU + XGBoost</strong>, benchmarked
-            against ARIMA, SVR, LightGBM and persistence. Anomalies via control chart + autoencoder.
+            Ensemble: <strong style={{ color: "var(--ink)" }}>GRU + XGBoost</strong>, benchmarked against ARIMA, SVR,
+            LightGBM and persistence. Anomalies via control chart + autoencoder.
           </div>
         </div>
       </div>

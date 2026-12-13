@@ -60,11 +60,7 @@ export default function Recommendations() {
                 const style = PRIORITY_STYLE[t.priority] || PRIORITY_STYLE.medium;
                 const { Icon } = meta;
                 return (
-                  <div
-                    key={i}
-                    className="card"
-                    style={{ background: style.bg, borderColor: style.border }}
-                  >
+                  <div key={i} className="card" style={{ background: style.bg, borderColor: style.border }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                       <span
                         style={{

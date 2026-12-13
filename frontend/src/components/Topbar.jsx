@@ -34,9 +34,7 @@ export default function Topbar({ title, subtitle, floors = [1, 2, 3, 4] }) {
     >
       <div>
         <h1 style={{ fontSize: 26, fontWeight: 800 }}>{title}</h1>
-        {subtitle && (
-          <p style={{ color: "var(--ink-soft)", marginTop: 4, fontSize: 14.5 }}>{subtitle}</p>
-        )}
+        {subtitle && <p style={{ color: "var(--ink-soft)", marginTop: 4, fontSize: 14.5 }}>{subtitle}</p>}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -53,10 +51,7 @@ export default function Topbar({ title, subtitle, floors = [1, 2, 3, 4] }) {
           ))}
         </div>
 
-        <span
-          className="pill"
-          style={{ background: "rgba(6,214,160,0.12)", color: "#0a9f74" }}
-        >
+        <span className="pill" style={{ background: "rgba(6,214,160,0.12)", color: "#0a9f74" }}>
           <span className="pill-dot" style={{ background: "#06d6a0" }} />
           Live
         </span>
