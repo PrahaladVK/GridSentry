@@ -17,6 +17,7 @@ backend and frontend running locally.
 - `backend/app/metrics.py` — shared regression-metrics computation
 - `backend/tests/` — pytest suite for the backend
 - `notebooks/` — standalone preprocessing/EDA and model-training notebooks
+- `desktop/` — the desktop app: the Tauri shell (`src-tauri/`), the backend's desktop entry point (`server.py`) and its build script (`build.py`)
 - `frontend/src/pages/` — the six dashboard pages (`pages/models/` holds the Model Lab's tables)
 - `frontend/src/components/` — shared UI components, including `DataTable`
 - `frontend/src/format.js` — number formatting shared by the pages

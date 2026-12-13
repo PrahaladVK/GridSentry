@@ -1,6 +1,6 @@
 # GridSentry
 
-![version](https://img.shields.io/badge/version-1.0.1-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
+![version](https://img.shields.io/badge/version-1.1.0-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
 
 Energy use forecasting for buildings, built as my capstone project at MIT-WPU.
 
@@ -51,7 +51,34 @@ paper (Anan et al., 2024). Both run in Colab or Jupyter in about 10 minutes on a
 
 There's an [architecture diagram](docs/GridSentry-Architecture.png) in `docs/`.
 
-## Running it
+## Download
+
+The easiest way to run it is the desktop app. It has everything built in, so you don't need Python
+or Node. Get it from the [latest release](https://github.com/PrahaladVK/GridSentry/releases/latest):
+
+| System | File |
+|---|---|
+| Windows 10 or 11 | `GridSentry_<version>_x64-setup.exe` (or the `.msi`) |
+| macOS 11 or later, Apple Silicon | `GridSentry_<version>_aarch64.dmg` |
+| Linux, x86-64 | `GridSentry_<version>_amd64.AppImage` (or the `.deb`) |
+
+The downloads are large (around 300 MB) because they include PyTorch and the trained models. When it
+opens, it starts the forecasting engine, which takes 10 to 20 seconds, then shows the dashboard. It
+checks for new versions when it starts, and you can check yourself from Help > Check for updates.
+Updates are signed, and it won't install one whose signature doesn't match. An update starts from the
+new version's freshly trained models and data.
+
+The installers aren't signed with a paid certificate, so the first time:
+
+- Windows may show "Windows protected your PC". Click More info, then Run anyway.
+- macOS may say the app can't be opened. Right-click GridSentry in Applications and choose Open,
+  or run `xattr -cr /Applications/GridSentry.app`.
+- For the AppImage on Linux, run `chmod +x GridSentry_*.AppImage` first. Some distributions also
+  need `libfuse2`.
+
+There is no Intel Mac build, because the version of PyTorch it uses has none. Use Docker there.
+
+## Running it from source
 
 You need Python 3.10, 3.11 or 3.12 and Node.js 20 or newer. It runs on Windows, Linux and Apple
 Silicon Macs. On Intel Macs, use Docker (below), because the version of PyTorch it uses has no
@@ -124,6 +151,23 @@ docker compose up --build
 This works the same on every OS. The dashboard is at `http://localhost:8080` and the API at
 `http://localhost:8000`. The first start downloads the data and trains the models into the
 `gridsentry-data` volume, which takes a few minutes.
+
+## Building the desktop app
+
+The desktop app is in `desktop/`. It's a [Tauri](https://tauri.app) window around the dashboard,
+plus the backend frozen with PyInstaller. To build it you also need Rust. With the backend's virtual
+environment active:
+
+```bash
+pip install -r desktop/requirements.txt
+python desktop/build.py all      # trains the models, freezes the backend, builds the dashboard
+cd desktop
+npm install
+npx tauri build
+```
+
+The installers end up in `desktop/src-tauri/target/release/bundle/`. Releases are built by
+`.github/workflows/release.yml` on Windows, macOS and Linux whenever a version tag is pushed.
 
 ## Tests and checks
 

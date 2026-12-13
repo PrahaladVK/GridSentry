@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The dashboard only talks to the local API, so it needs no app permissions",
+  "windows": ["main", "loading"],
+  "permissions": ["core:default"]
+}

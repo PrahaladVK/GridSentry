@@ -1,0 +1,4 @@
+-r ../backend/requirements.txt
+pyinstaller==6.11.1
+# Versions before 1.1.0 do not pin scipy, and statsmodels breaks with scipy 1.16 and later.
+scipy==1.14.1

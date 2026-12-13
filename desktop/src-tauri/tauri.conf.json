@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "GridSentry",
+  "version": "../../frontend/package.json",
+  "identifier": "com.prahaladvk.gridsentry",
+  "build": {
+    "frontendDist": "../../frontend/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../build/server/gridsentry-server/": "server/",
+      "../build/seed/": "seed/"
+    },
+    "publisher": "Prahalad VK",
+    "copyright": "Copyright (c) 2026 Prahalad VK",
+    "category": "Utility",
+    "shortDescription": "Energy use forecasting for buildings",
+    "longDescription": "GridSentry forecasts how much electricity each floor of a building will use, flags unusual spikes and shows it all on a dashboard.",
+    "homepage": "https://github.com/PrahaladVK/GridSentry",
+    "license": "MIT",
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAzNTM2RDA1QzlEMkE5NTIKUldSU3FkTEpCVzFUQTFqU2hLZTRXSFlZQ1pHYlIvUlFiUGNkQkhBS1JXSlBseGpwNEVSNjhpN24K",
+      "endpoints": ["https://github.com/PrahaladVK/GridSentry/releases/latest/download/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
