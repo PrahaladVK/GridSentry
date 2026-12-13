@@ -51,7 +51,7 @@ async def lifespan(_app: FastAPI):
     _scheduler.shutdown(wait=False)
 
 
-app = FastAPI(title="GridSentry API", version="1.0.1", lifespan=lifespan)
+app = FastAPI(title="GridSentry API", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

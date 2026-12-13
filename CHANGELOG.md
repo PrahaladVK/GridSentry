@@ -11,6 +11,26 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Move the readings from SQLite to a production time-series database
 
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- A desktop app for Windows, macOS (Apple Silicon) and Linux, with the backend and trained models
+  built in, so it needs no Python or Node. It shows a loading screen while the forecasting engine
+  starts, then the dashboard, and stops the engine when it closes. Installers: `.exe` and `.msi` on
+  Windows, `.dmg` on macOS, `.AppImage` and `.deb` on Linux
+- In-app updates: the app checks GitHub for a new version when it starts, and from Help > Check
+  for updates. Updates are signed and checked before they're installed
+- Opening the app while it's already running brings up the open window
+- Report downloads open in the browser from the desktop app
+- A release workflow that builds and signs the installers on all three systems, and can add them to
+  older versions too
+
+### Fixed
+
+- `statsmodels` failed to import on new installs because scipy wasn't pinned and scipy 1.16 removed
+  something it uses. scipy is now pinned to 1.14.1
+
 ## [1.0.1] - 2026-12-14
 
 ### Changed
