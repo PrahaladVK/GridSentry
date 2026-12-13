@@ -147,6 +147,14 @@ jobs:
             # linuxdeploy checks every library's dependencies, so it needs to find those.
             libdirs=$(find "$PWD/build/server/gridsentry-server" -name "*.so*" -type f -printf "%h\n" | sort -u | paste -sd:)
             export LD_LIBRARY_PATH="$libdirs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            # Some optional modules need libraries nothing installs (numba's TBB layer needs
+            # libtbb). They can't load anyway, and linuxdeploy stops on them, so drop them.
+            find build/server/gridsentry-server -name "*.so*" -type f | while read -r lib; do
+              if ldd "$lib" 2>/dev/null | grep -q "not found"; then
+                echo "Removing $lib, which needs: $(ldd "$lib" | grep "not found" | awk '{print $1}' | paste -sd' ')"
+                rm "$lib"
+              fi
+            done
           fi
           npm ci
           npx tauri build --verbose --bundles ${{ matrix.bundles }} --config "{\"version\":\"${TAG#v}\"}"
