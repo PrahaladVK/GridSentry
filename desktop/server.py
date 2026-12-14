@@ -57,10 +57,27 @@ def _install_bundled_data(data_dir: Path, bundled: Path, version: str) -> None:
     marker = data_dir / VERSION_FILE
     if marker.exists() and marker.read_text().strip() == version:
         return
+    # Copy next to the old data, then swap the folders. Deleting a folder and
+    # creating it again straight away fails on Windows while something such as
+    # a virus scanner still has the deleted folder open.
+    staging = data_dir.with_name(data_dir.name + ".new")
+    shutil.rmtree(staging, ignore_errors=True)
+    shutil.copytree(bundled, staging)
+    (staging / VERSION_FILE).write_text(version)
+    for leftover in data_dir.parent.glob(data_dir.name + ".old-*"):
+        shutil.rmtree(leftover, ignore_errors=True)
     if data_dir.exists():
-        shutil.rmtree(data_dir)
-    shutil.copytree(bundled, data_dir)
-    marker.write_text(version)
+        old = data_dir.with_name(f"{data_dir.name}.old-{os.getpid()}")
+        try:
+            data_dir.rename(old)
+        except OSError:
+            # Something holds a file in the old data open: replace the files in place.
+            shutil.rmtree(data_dir, ignore_errors=True)
+            shutil.copytree(staging, data_dir, dirs_exist_ok=True)
+            shutil.rmtree(staging, ignore_errors=True)
+            return
+        shutil.rmtree(old, ignore_errors=True)
+    staging.rename(data_dir)
 
 
 def serve() -> None:
