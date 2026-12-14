@@ -2,3 +2,6 @@
 pyinstaller==6.11.1
 # Versions before 1.1.0 do not pin scipy, and statsmodels breaks with scipy 1.16 and later.
 scipy==1.14.1
+# Versions before 1.0.0 get scikit-learn through shap without a pin. Newer releases fail to
+# import once frozen, so use the version 1.0.0 and later pin.
+scikit-learn==1.5.2
