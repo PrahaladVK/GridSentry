@@ -1,6 +1,6 @@
 # GridSentry
 
-![version](https://img.shields.io/badge/version-1.1.0-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
+![version](https://img.shields.io/badge/version-1.1.1-ffb703) ![license](https://img.shields.io/badge/license-MIT-3a86ff)
 
 Energy use forecasting for buildings, built as my capstone project at MIT-WPU.
 

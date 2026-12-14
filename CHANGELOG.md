@@ -11,6 +11,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Move the readings from SQLite to a production time-series database
 
+## [1.1.1] - 2026-12-14
+
+### Fixed
+
+- On Windows, the desktop app could fail to start its forecasting engine right after an update,
+  when the old data folder was still briefly in use. The engine now swaps the old and new data
+  folders instead of deleting one and creating it again
+- Desktop builds of versions before 1.0.0 picked up the newest scikit-learn, which fails to import
+  once frozen. They now use 1.5.2, like later versions
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
